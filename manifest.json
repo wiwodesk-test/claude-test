@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Question Heading Highlighter",
+  "version": "1.0.0",
+  "description": "Hebt Überschriften hervor, die mit Fragewörtern beginnen",
+  "permissions": [],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_end"
+    }
+  ],
+  "icons": {
+    "16": "icon16.svg",
+    "48": "icon48.svg",
+    "128": "icon128.svg"
+  }
+}

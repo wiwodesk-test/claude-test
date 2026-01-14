@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test - Question Heading Highlighter</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 2rem;
+      line-height: 1.6;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 2rem;
+    }
+    .section {
+      margin-bottom: 3rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>Testseite für Question Heading Highlighter</h1>
+  <p>Diese Seite testet die Chrome-Extension, die Überschriften mit Fragewörtern erkennt und hervorhebt.</p>
+
+  <div class="section">
+    <h2>Wie funktioniert diese Extension?</h2>
+    <p>Die Extension erkennt Überschriften, die mit Fragewörtern beginnen, und hebt sie hervor.</p>
+  </div>
+
+  <div class="section">
+    <h2>Warum ist das nützlich?</h2>
+    <p>Fragen in Überschriften helfen beim Scannen von Inhalten und verbessern die Benutzerfreundlichkeit.</p>
+  </div>
+
+  <div class="section">
+    <h2>Was sind die unterstützten Fragewörter?</h2>
+    <p>Wer, Wie, Was, Wo, Wann, Warum, Weshalb, Wieso, Welche, und viele mehr.</p>
+  </div>
+
+  <div class="section">
+    <h2>Eine normale Überschrift ohne Fragewort</h2>
+    <p>Diese Überschrift sollte NICHT hervorgehoben werden.</p>
+  </div>
+
+  <div class="section">
+    <h3>Wo finde ich weitere Informationen?</h3>
+    <p>Im README der Extension gibt es detaillierte Informationen.</p>
+  </div>
+
+  <div class="section">
+    <h3>Installation und Verwendung</h3>
+    <p>Diese Überschrift sollte NICHT hervorgehoben werden.</p>
+  </div>
+
+  <div class="section">
+    <h4>Wann wird die Extension aktiv?</h4>
+    <p>Die Extension wird auf allen Webseiten automatisch aktiv.</p>
+  </div>
+
+  <div class="section">
+    <h4>Welche Browser werden unterstützt?</h4>
+    <p>Die Extension funktioniert mit Chrome und allen Chromium-basierten Browsern.</p>
+  </div>
+
+  <div class="section">
+    <h5>Weshalb sollte ich diese Extension verwenden?</h5>
+    <p>Sie hilft beim schnellen Identifizieren von Frage-basierten Überschriften.</p>
+  </div>
+
+  <div class="section">
+    <h5>Feedback und Support</h5>
+    <p>Diese Überschrift sollte NICHT hervorgehoben werden.</p>
+  </div>
+
+  <div class="section">
+    <h6>Woher kommt diese Idee?</h6>
+    <p>Die Idee basiert auf Content-Accessibility-Prinzipien.</p>
+  </div>
+
+  <div class="section">
+    <h6>Technische Details</h6>
+    <p>Diese Überschrift sollte NICHT hervorgehoben werden.</p>
+  </div>
+
+  <div class="section">
+    <h2>Inwieweit kann diese Extension angepasst werden?</h2>
+    <p>Die Extension kann durch Anpassung des CSS-Styles personalisiert werden.</p>
+  </div>
+
+  <div class="section">
+    <h2>Wieso funktioniert es mit allen Überschriften?</h2>
+    <p>Die Extension durchsucht alle h1-h6 Elemente auf der Seite.</p>
+  </div>
+
+  <script>
+    // Test dynamisch hinzugefügte Überschriften
+    setTimeout(() => {
+      const div = document.createElement('div');
+      div.className = 'section';
+      div.innerHTML = '<h2>Wozu dient dieser dynamische Test?</h2><p>Diese Überschrift wurde dynamisch hinzugefügt und sollte trotzdem hervorgehoben werden.</p>';
+      document.body.appendChild(div);
+    }, 2000);
+  </script>
+</body>
+</html>
