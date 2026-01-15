@@ -32,6 +32,7 @@ credentials.json
 !.env.example
 !package.json
 !package-lock.json
+!n8n-workflow-example.json
 
 # Logs
 *.log

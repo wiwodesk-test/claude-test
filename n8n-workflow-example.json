@@ -1,0 +1,158 @@
+{
+  "name": "Bundesanzeiger Daily Scraper",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "name": "Schedule Trigger - Daily 9am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        250,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "command": "={{ $env.PYTHON_PATH || '/usr/bin/python3' }}",
+        "arguments": {
+          "argument": [
+            {
+              "value": "={{ $env.SCRAPER_PATH || '/path/to/bundesanzeiger_scraper.py' }}"
+            }
+          ]
+        },
+        "environmentVariables": {
+          "variable": [
+            {
+              "name": "MAX_ENTRIES",
+              "value": "100"
+            },
+            {
+              "name": "GOOGLE_CREDENTIALS_PATH",
+              "value": "={{ $env.GOOGLE_CREDENTIALS_PATH || '/path/to/credentials.json' }}"
+            },
+            {
+              "name": "GOOGLE_SPREADSHEET_ID",
+              "value": "={{ $env.GOOGLE_SPREADSHEET_ID }}"
+            },
+            {
+              "name": "WORKSHEET_NAME",
+              "value": "Bundesanzeiger Data"
+            }
+          ]
+        }
+      },
+      "name": "Execute Scraper",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        450,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.exitCode }}",
+              "value2": "0"
+            }
+          ]
+        }
+      },
+      "name": "Check Success",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        650,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "scraper@example.com",
+        "toEmail": "admin@example.com",
+        "subject": "✅ Bundesanzeiger Scraping Successful",
+        "text": "=Der Bundesanzeiger Scraper wurde erfolgreich ausgeführt.\n\nZeitstempel: {{ $now.toISO() }}\nEinträge: 100\n\nDetails:\n{{ $json.stdout }}"
+      },
+      "name": "Success Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [
+        850,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "scraper@example.com",
+        "toEmail": "admin@example.com",
+        "subject": "❌ Bundesanzeiger Scraping Failed",
+        "text": "=Der Bundesanzeiger Scraper ist fehlgeschlagen.\n\nZeitstempel: {{ $now.toISO() }}\nFehler:\n{{ $json.stderr }}"
+      },
+      "name": "Error Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [
+        850,
+        400
+      ]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger - Daily 9am": {
+      "main": [
+        [
+          {
+            "node": "Execute Scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Scraper": {
+      "main": [
+        [
+          {
+            "node": "Check Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Success": {
+      "main": [
+        [
+          {
+            "node": "Success Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveExecutionProgress": true,
+    "saveManualExecutions": true
+  }
+}
