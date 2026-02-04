@@ -1,0 +1,220 @@
+{
+  "name": "WiWo Screenshot Email Report",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "trigger-morning",
+      "name": "Morning Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Datum von gestern berechnen\nconst yesterday = new Date();\nyesterday.setDate(yesterday.getDate() - 1);\nconst dateStr = yesterday.toISOString().split('T')[0];\n\n// Screenshot-Zeiten definieren\nconst times = ['07-30', '10-30', '13-30', '16-30', '19-30', '22-30'];\nconst displayTimes = ['07:30 Uhr', '10:30 Uhr', '13:30 Uhr', '16:30 Uhr', '19:30 Uhr', '22:30 Uhr'];\n\nconst screenshots = times.map((time, index) => ({\n  filename: `wiwo_${dateStr}_${time}.png`,\n  filepath: `/data/screenshots/wiwo_${dateStr}_${time}.png`,\n  displayTime: displayTimes[index]\n}));\n\nconst formattedDate = yesterday.toLocaleDateString('de-DE', {\n  weekday: 'long',\n  day: '2-digit',\n  month: 'long',\n  year: 'numeric'\n});\n\nreturn {\n  json: {\n    date: dateStr,\n    formattedDate: formattedDate,\n    screenshots: screenshots\n  }\n};"
+      },
+      "id": "code-prepare",
+      "name": "Prepare Screenshot List",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [470, 300]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "screenshots",
+        "options": {}
+      },
+      "id": "split-items",
+      "name": "Split Screenshots",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [690, 300]
+    },
+    {
+      "parameters": {
+        "filePath": "={{ $json.filepath }}",
+        "options": {}
+      },
+      "id": "read-file",
+      "name": "Read Screenshot",
+      "type": "n8n-nodes-base.readBinaryFile",
+      "typeVersion": 1,
+      "position": [910, 300],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Behalte nur erfolgreiche Reads\nif ($input.item.binary && $input.item.binary.data) {\n  return {\n    json: {\n      displayTime: $input.item.json.displayTime,\n      filename: $input.item.json.filename,\n      hasImage: true\n    },\n    binary: $input.item.binary\n  };\n} else {\n  return {\n    json: {\n      displayTime: $input.item.json.displayTime,\n      filename: $input.item.json.filename,\n      hasImage: false\n    }\n  };\n}"
+      },
+      "id": "code-filter",
+      "name": "Filter Valid",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1130, 300]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "id": "aggregate",
+      "name": "Aggregate All",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [1350, 300]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const items = $input.item.json.data;\nconst firstItem = $input.first();\nconst formattedDate = firstItem.json.formattedDate || 'Gestern';\n\n// HTML für E-Mail generieren\nlet htmlContent = `\n<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"UTF-8\">\n  <style>\n    body { font-family: Arial, sans-serif; max-width: 1200px; margin: 0 auto; padding: 20px; }\n    h1 { color: #c00; border-bottom: 3px solid #c00; padding-bottom: 10px; }\n    h2 { color: #333; background: #f5f5f5; padding: 10px 15px; margin-top: 30px; border-left: 4px solid #c00; }\n    .screenshot { margin: 20px 0; text-align: center; }\n    .screenshot img { max-width: 100%; border: 1px solid #ddd; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }\n    .no-image { padding: 40px; background: #f9f9f9; color: #666; font-style: italic; }\n    .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid #ddd; color: #666; font-size: 12px; }\n  </style>\n</head>\n<body>\n  <h1>WirtschaftsWoche - Tagesübersicht</h1>\n  <p><strong>Datum:</strong> ${formattedDate}</p>\n`;\n\n// Sammle alle Binary-Daten\nconst attachments = [];\n\nitems.forEach((item, index) => {\n  htmlContent += `\n  <h2>${item.displayTime}</h2>\n  <div class=\"screenshot\">`;\n  \n  if (item.hasImage) {\n    const cid = `screenshot_${index}`;\n    htmlContent += `<img src=\"cid:${cid}\" alt=\"WiWo Screenshot ${item.displayTime}\" />`;\n    attachments.push({\n      filename: item.filename,\n      cid: cid\n    });\n  } else {\n    htmlContent += `<div class=\"no-image\">Screenshot nicht verfügbar</div>`;\n  }\n  \n  htmlContent += `</div>`;\n});\n\nhtmlContent += `\n  <div class=\"footer\">\n    <p>Automatisch generiert von n8n Screenshot Scheduler</p>\n  </div>\n</body>\n</html>`;\n\nreturn {\n  json: {\n    subject: `WiWo Tagesübersicht - ${formattedDate}`,\n    htmlContent: htmlContent,\n    attachmentCount: attachments.length\n  }\n};"
+      },
+      "id": "code-html",
+      "name": "Generate HTML Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1570, 300]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $env.EMAIL_RECIPIENT }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "html": "={{ $json.htmlContent }}",
+        "options": {
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "binaryPropertyName": "=data_0"
+              },
+              {
+                "binaryPropertyName": "=data_1"
+              },
+              {
+                "binaryPropertyName": "=data_2"
+              },
+              {
+                "binaryPropertyName": "=data_3"
+              },
+              {
+                "binaryPropertyName": "=data_4"
+              },
+              {
+                "binaryPropertyName": "=data_5"
+              }
+            ]
+          }
+        }
+      },
+      "id": "send-email",
+      "name": "Send Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1790, 300],
+      "credentials": {
+        "smtp": {
+          "id": "SMTP_CREDENTIAL_ID",
+          "name": "SMTP Account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Morning Trigger": {
+      "main": [
+        [
+          {
+            "node": "Prepare Screenshot List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Screenshot List": {
+      "main": [
+        [
+          {
+            "node": "Split Screenshots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Screenshots": {
+      "main": [
+        [
+          {
+            "node": "Read Screenshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Screenshot": {
+      "main": [
+        [
+          {
+            "node": "Filter Valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Valid": {
+      "main": [
+        [
+          {
+            "node": "Aggregate All",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate All": {
+      "main": [
+        [
+          {
+            "node": "Generate HTML Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate HTML Email": {
+      "main": [
+        [
+          {
+            "node": "Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin"
+  },
+  "tags": [
+    {
+      "name": "WiWo Screenshots"
+    }
+  ]
+}

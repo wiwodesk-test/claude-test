@@ -1,0 +1,231 @@
+{
+  "name": "WiWo Screenshot Capture",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7,
+              "triggerAtMinute": 30
+            },
+            {
+              "triggerAtHour": 10,
+              "triggerAtMinute": 30
+            },
+            {
+              "triggerAtHour": 13,
+              "triggerAtMinute": 30
+            },
+            {
+              "triggerAtHour": 16,
+              "triggerAtMinute": 30
+            },
+            {
+              "triggerAtHour": 19,
+              "triggerAtMinute": 30
+            },
+            {
+              "triggerAtHour": 22,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "id": "trigger-node",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Zeitstempel für den Dateinamen generieren\nconst now = new Date();\nconst date = now.toISOString().split('T')[0];\nconst time = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }).replace(':', '-');\nconst timestamp = now.toLocaleString('de-DE', { \n  day: '2-digit', \n  month: '2-digit', \n  year: 'numeric',\n  hour: '2-digit', \n  minute: '2-digit' \n});\n\nreturn {\n  json: {\n    filename: `wiwo_${date}_${time}.png`,\n    date: date,\n    time: time,\n    timestamp: timestamp,\n    displayTime: now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr'\n  }\n};"
+      },
+      "id": "code-timestamp",
+      "name": "Generate Timestamp",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [470, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.apiflash.com/v1/urltoimage",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "access_key",
+              "value": "={{ $env.APIFLASH_KEY }}"
+            },
+            {
+              "name": "url",
+              "value": "https://www.wiwo.de"
+            },
+            {
+              "name": "width",
+              "value": "1200"
+            },
+            {
+              "name": "height",
+              "value": "1400"
+            },
+            {
+              "name": "format",
+              "value": "png"
+            },
+            {
+              "name": "delay",
+              "value": "3"
+            },
+            {
+              "name": "scroll_page",
+              "value": "false"
+            },
+            {
+              "name": "fresh",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "http-screenshot",
+      "name": "Capture Screenshot",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [690, 300]
+    },
+    {
+      "parameters": {
+        "operation": "rename",
+        "options": {}
+      },
+      "id": "rename-binary",
+      "name": "Set Filename",
+      "type": "n8n-nodes-base.editFields",
+      "typeVersion": 3.1,
+      "position": [910, 300],
+      "notesInFlow": true,
+      "notes": "Binary-Daten mit Zeitstempel versehen"
+    },
+    {
+      "parameters": {
+        "fileName": "=/data/screenshots/{{ $('Generate Timestamp').item.json.filename }}",
+        "options": {}
+      },
+      "id": "write-file",
+      "name": "Save Screenshot",
+      "type": "n8n-nodes-base.writeBinaryFile",
+      "typeVersion": 1,
+      "position": [1130, 300]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.GOOGLE_SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "Screenshots"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "date": "={{ $('Generate Timestamp').item.json.date }}",
+            "time": "={{ $('Generate Timestamp').item.json.displayTime }}",
+            "filename": "={{ $('Generate Timestamp').item.json.filename }}",
+            "filepath": "=/data/screenshots/{{ $('Generate Timestamp').item.json.filename }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "google-sheets",
+      "name": "Log to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.4,
+      "position": [1350, 300],
+      "disabled": true,
+      "notesInFlow": true,
+      "notes": "Optional: Screenshot-Protokoll in Google Sheets"
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Generate Timestamp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Timestamp": {
+      "main": [
+        [
+          {
+            "node": "Capture Screenshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Capture Screenshot": {
+      "main": [
+        [
+          {
+            "node": "Set Filename",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Filename": {
+      "main": [
+        [
+          {
+            "node": "Save Screenshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Screenshot": {
+      "main": [
+        [
+          {
+            "node": "Log to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin"
+  },
+  "tags": [
+    {
+      "name": "WiWo Screenshots"
+    }
+  ]
+}

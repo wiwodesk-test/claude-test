@@ -1,0 +1,176 @@
+{
+  "name": "WiWo Screenshot - Einfache Version",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7,
+              "triggerAtMinute": 30
+            },
+            {
+              "triggerAtHour": 10,
+              "triggerAtMinute": 30
+            },
+            {
+              "triggerAtHour": 13,
+              "triggerAtMinute": 30
+            },
+            {
+              "triggerAtHour": 16,
+              "triggerAtMinute": 30
+            },
+            {
+              "triggerAtHour": 19,
+              "triggerAtMinute": 30
+            },
+            {
+              "triggerAtHour": 22,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "id": "schedule",
+      "name": "Screenshot Zeiten",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.apiflash.com/v1/urltoimage",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "access_key",
+              "value": "={{ $env.APIFLASH_KEY }}"
+            },
+            {
+              "name": "url",
+              "value": "https://www.wiwo.de"
+            },
+            {
+              "name": "width",
+              "value": "1200"
+            },
+            {
+              "name": "height",
+              "value": "1400"
+            },
+            {
+              "name": "format",
+              "value": "png"
+            },
+            {
+              "name": "delay",
+              "value": "3"
+            },
+            {
+              "name": "fresh",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "screenshot",
+      "name": "Screenshot machen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [470, 300]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const now = new Date();\nconst time = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });\nconst date = now.toLocaleDateString('de-DE');\n\nreturn {\n  json: {\n    time: time + ' Uhr',\n    date: date,\n    subject: `WiWo Screenshot - ${date} ${time} Uhr`\n  },\n  binary: $input.item.binary\n};"
+      },
+      "id": "timestamp",
+      "name": "Zeitstempel",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [690, 300]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $env.EMAIL_RECIPIENT }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "html": "=<html>\n<body style=\"font-family: Arial, sans-serif; max-width: 1200px; margin: 0 auto;\">\n  <h1 style=\"color: #c00; border-bottom: 2px solid #c00; padding-bottom: 10px;\">\n    WirtschaftsWoche Screenshot\n  </h1>\n  <h2 style=\"color: #333;\">{{ $json.time }} - {{ $json.date }}</h2>\n  <p>Screenshot der WiWo-Startseite:</p>\n  <img src=\"cid:screenshot\" style=\"max-width: 100%; border: 1px solid #ddd;\" />\n  <hr style=\"margin-top: 30px;\" />\n  <p style=\"color: #666; font-size: 12px;\">Automatisch generiert von n8n</p>\n</body>\n</html>",
+        "options": {
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "binaryPropertyName": "data"
+              }
+            ]
+          }
+        }
+      },
+      "id": "email",
+      "name": "E-Mail senden",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [910, 300],
+      "credentials": {
+        "smtp": {
+          "id": "SMTP_CREDENTIAL_ID",
+          "name": "SMTP Account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Screenshot Zeiten": {
+      "main": [
+        [
+          {
+            "node": "Screenshot machen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Screenshot machen": {
+      "main": [
+        [
+          {
+            "node": "Zeitstempel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zeitstempel": {
+      "main": [
+        [
+          {
+            "node": "E-Mail senden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin"
+  },
+  "tags": [
+    {
+      "name": "WiWo Screenshots"
+    }
+  ]
+}
